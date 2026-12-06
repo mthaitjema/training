@@ -1,0 +1,82 @@
+[project]
+name = "training"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "polars",           # Data processing
+    "duckdb",           # Analytical database
+    "garmin-fit-sdk",   # Parsing .fit files
+    "pandera",          # Dataframe schema's
+    "pyarrow",          # Parquet file handling
+]
+
+[dependency-groups]
+dev = [
+    "ruff",          # Formatter and linter
+    "ty",            # Type checker
+    "poethepoet",    # Task runner
+    "pytest",        # Tests
+    "pytest-cov",    # Test coverage
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.9"]
+build-backend = "uv_build"
+
+[tool.poe.tasks]
+format = "ruff format ."
+lint = "ruff check --fix ."
+type = "ty check"
+test-unit = "pytest tests/unit"
+test-integration = "pytest tests/integration"
+test = ["test-unit", "test-integration"]
+check = ["format", "lint", "type"]
+all = ["check", "test"]
+cov = "pytest --cov --cov-report=term-missing --cov-report=html"
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",        # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "C4",       # comprehensions
+    "SIM",      # simplify
+    "RUF",      # Ruff-specific
+    "PT",       # Pytest style
+    "PTH",      # Prefer Pathlib
+    "N",        # Naming conventions
+    "PERF",     # Performance anti-patterns
+]
+
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --import-mode=importlib"
+markers = [
+    "integration: tests that use real files or several components together",
+]
+
+[tool.coverage.run]
+source = ["training"]
+branch = true
+omit = ["*/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+fail_under = 80

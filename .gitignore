@@ -1,0 +1,20 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Ignore regular data but include integration test data
+data/
+!tests/integration/data
+
+# Tests
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
