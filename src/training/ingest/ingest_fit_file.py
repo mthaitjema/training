@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 import polars as pl
 from garmin_fit_sdk import Decoder, Stream
 
-from training.constants.settings import RAW_DATA, RIDES
-from training.datamodels.ride import Ride
+from training.constants.settings import ACTIVITIES, RAW_DATA
+from training.datamodels.activity import Activity
 
 if TYPE_CHECKING:
     from garmin_fit_sdk.mesgs import FitMessages  # stub only, never runs
@@ -17,17 +17,17 @@ SEMICIRCLE = 180 / 2**31
 
 
 def ingest(path: Path) -> None:
-    """Read the .fit file at the specified path and write to the data/rides directory
-    as parquet."""
-    ride_id = _get_ride_id(path)
-    out = RIDES / f"{ride_id}.parquet"
+    """Read the .fit file at the specified path and write to the data/activities
+    directory as parquet."""
+    activity_id = _get_activity_id(path)
+    out = ACTIVITIES / f"{activity_id}.parquet"
     if out.exists():
         return
     msgs = _parse_fit_file(path)
-    _fit_messages_to_dataframe(msgs, ride_id).write_parquet(out)
+    _fit_messages_to_dataframe(msgs, activity_id).write_parquet(out)
 
 
-def _get_ride_id(path: Path) -> str:
+def _get_activity_id(path: Path) -> str:
     """Create an ID based on a hash of the file contents."""
     return hashlib.blake2b(path.read_bytes(), digest_size=8).hexdigest()
 
@@ -50,13 +50,16 @@ def _parse_fit_file(path: Path) -> FitMessages:
     return messages
 
 
-def _fit_messages_to_dataframe(messages: FitMessages, ride_id: str) -> pl.DataFrame:
-    """Convert the record messages to a DataFrame that conforms to the Ride schema."""
-    dtypes = {str(name): col.dtype.type for name, col in Ride.schema.columns.items()}
+def _fit_messages_to_dataframe(messages: FitMessages, activity_id: str) -> pl.DataFrame:
+    """Convert the record messages to a DataFrame that conforms to the
+    Activity schema."""
+    dtypes = {
+        str(name): col.dtype.type for name, col in Activity.schema.columns.items()
+    }
 
     # Keep only wanted string-keyed fields. The SDK also emits unknown fields keyed
     # by int field ID and a "developer_fields" dict, which Polars can't ingest.
-    wanted = [name for name in dtypes if name != Ride.cols.ride_id]
+    wanted = [name for name in dtypes if name != Activity.cols.activity_id]
     rows = [
         {name: record.get(name) for name in wanted}
         for record in messages.get("record_mesgs", [])
@@ -72,16 +75,16 @@ def _fit_messages_to_dataframe(messages: FitMessages, ride_id: str) -> pl.DataFr
 
     df = (
         df.with_columns(
-            pl.col(Ride.cols.position_lat) * SEMICIRCLE,
-            pl.col(Ride.cols.position_long) * SEMICIRCLE,
-            pl.lit(ride_id, dtype=pl.String).alias(Ride.cols.ride_id),
+            pl.col(Activity.cols.position_lat) * SEMICIRCLE,
+            pl.col(Activity.cols.position_long) * SEMICIRCLE,
+            pl.lit(activity_id, dtype=pl.String).alias(Activity.cols.activity_id),
         )
-        .drop_nulls(Ride.cols.timestamp)
-        .unique(Ride.cols.timestamp, keep="first")
-        .sort(Ride.cols.timestamp)
+        .drop_nulls(Activity.cols.timestamp)
+        .unique(Activity.cols.timestamp, keep="first")
+        .sort(Activity.cols.timestamp)
         .select(list(dtypes))
     )
-    return Ride.schema.validate(df)
+    return Activity.schema.validate(df)
 
 
 if __name__ == "__main__":

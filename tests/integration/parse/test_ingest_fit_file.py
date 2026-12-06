@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from training.datamodels.ride import Ride
+from training.datamodels.activity import Activity
 from training.ingest.ingest_fit_file import _fit_messages_to_dataframe, _parse_fit_file
 
 
@@ -9,5 +9,5 @@ def test_real_file_round_trip():
     df = _fit_messages_to_dataframe(msgs, "abc")
 
     assert df.height > 0
-    assert df[Ride.cols.timestamp].is_sorted()
-    assert df[Ride.cols.ride_id][0] == "abc"
+    assert df[Activity.cols.timestamp].is_sorted()
+    assert df[Activity.cols.activity_id][0] == "abc"
